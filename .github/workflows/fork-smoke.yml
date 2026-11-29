@@ -23,3 +23,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Run headless commands against the test builds
         run: python tools/smoke/smoke.py
+
+  # Orbhoarder PoE2 (wave P4): the same ImpactServer.lua inside the official
+  # Path of Building for PoE2, at the version Orbhoarder pins (main/src/pob/pob2-lite.ts
+  # POB2_PIN in Deathloom/awakened-poe-trade). Move this ref together with that pin.
+  smoke-poe2:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: PathOfBuildingCommunity/PathOfBuilding-PoE2
+          ref: 7d6f530cbdab20389ff8bc6ba97a37ac27f74e41 # v0.23.1
+          path: pob2
+          persist-credentials: false
+      - name: Run headless commands inside PoB-PoE2
+        run: python tools/smoke/smoke_poe2.py pob2

@@ -66,6 +66,19 @@ dofile("HeadlessWrapper.lua")
 
 local dkjson = require("dkjson")
 
+-- Deathloom fork (PoE2): the same server also runs inside the official Path of
+-- Building for PoE2 (Orbhoarder puts this file next to it). That PoB is an older
+-- upstream generation: new(class, args...) builds objects in one call and some
+-- PoE1-only tables (influences, eldritch implicits) don't exist.
+local NEW_TAKES_ARGS = debug.getinfo(new, "u").isvararg
+local function construct(className, ...)
+	if NEW_TAKES_ARGS then
+		return new(className, ...)
+	end
+	local object = new(className)
+	return object[className](object, ...)
+end
+
 -- The headless wrapper's Inflate is a stub (returns ""), which leaves the
 -- timeless jewel tables empty. Inflate with zlib through LuaJIT's FFI instead
 -- (runtime\zlib1.dll on Windows, libz elsewhere); the stub stays if that fails.
@@ -435,7 +448,7 @@ end
 -- touched here.
 local function importTree(passives, character, index)
 	local treeTab, importTab = build.treeTab, build.importTab
-	local spec = new("PassiveSpec"):PassiveSpec(build, liveTreeVersion(character.class, character.league))
+	local spec = construct("PassiveSpec", build, liveTreeVersion(character.class, character.league))
 	spec.title = "Live character"
 	table.insert(treeTab.specList, spec)
 	local specIndex = #treeTab.specList
@@ -530,7 +543,7 @@ local function readGearFile(path)
 	end
 	local root, perr = common.xml.ParseXML(text)
 	local pob = root and root[1]
-	if type(pob) ~= "table" or pob.elem ~= "PathOfBuilding" then
+	if type(pob) ~= "table" or (pob.elem ~= "PathOfBuilding" and pob.elem ~= "PathOfBuilding2") then
 		error("Your character file isn't a Path of Building build" .. (perr and (": " .. tostring(perr)) or ""), 0)
 	end
 	local itemsNode, buildNode
@@ -592,7 +605,7 @@ local function importFileGear(gear)
 			if not slot then
 				error("no slot " .. slotInfo.name)
 			end
-			local item = new("Item"):Item(raw)
+			local item = construct("Item", raw)
 			local attrib = gear.attrib[slotInfo.id] or { }
 			for _, key in ipairs({ "variant", "variantAlt", "variantAlt2", "variantAlt3", "variantAlt4", "variantAlt5" }) do
 				if attrib[key] then
@@ -750,11 +763,16 @@ end
 -- Parse the item text fresh for each comparison: anoints are copied from the
 -- item currently equipped in the active set.
 local function parseItem(itemText)
-	local item = new("Item"):Item(itemText)
+	local item = construct("Item", itemText)
 	if not item.base then
 		error("PoB doesn't recognise this item's base type")
 	end
-	build.itemsTab:CopyAnointsAndEldritchImplicits(item, main.migrateEldritchImplicits, false)
+	if build.itemsTab.CopyAnointsAndEldritchImplicits then
+		build.itemsTab:CopyAnointsAndEldritchImplicits(item, main.migrateEldritchImplicits, false)
+	elseif build.itemsTab.CopyAnointsAndAugments then
+		-- PoE2: anoint only; the checked item keeps its own runes
+		build.itemsTab:CopyAnointsAndAugments(item, false, false)
+	end
 	item:NormaliseQuality()
 	item:BuildModList()
 	return item
@@ -800,7 +818,21 @@ local function compareItem(itemText)
 		table.insert(compares, entry)
 		return count
 	end
-	local ok, err = pcall(itemsTab.AddItemStatDifferences, itemsTab, tooltip, item, item.base)
+	local ok, err
+	local wholeTooltip = not itemsTab.AddItemStatDifferences
+	if wholeTooltip then
+		-- PoE2's PoB has no separate stat-differences step: run its whole item
+		-- tooltip (stat differences on) and keep only the compares it adds
+		setmetatable(tooltip, { __index = function(_, key)
+			if type(key) == "string" and key:match("^%u") then return function() end end
+		end })
+		local showDiff = itemsTab.showStatDifferences
+		itemsTab.showStatDifferences = true
+		ok, err = pcall(itemsTab.AddItemTooltip, itemsTab, tooltip, item, nil)
+		itemsTab.showStatDifferences = showDiff
+	else
+		ok, err = pcall(itemsTab.AddItemStatDifferences, itemsTab, tooltip, item, item.base)
+	end
 	build.AddStatComparesToTooltip = origAddCompares
 	if not ok then
 		error(err)
@@ -808,7 +840,7 @@ local function compareItem(itemText)
 
 	-- Flasks don't go through AddStatComparesToTooltip; return their lines as-is
 	local extraLines = { }
-	if #compares == 0 then
+	if #compares == 0 and not wholeTooltip then
 		for _, text in ipairs(lines) do
 			table.insert(extraLines, { text = stripColours(text) })
 		end
@@ -1010,7 +1042,7 @@ local function gameItemText(item, mods)
 	section(byKind.explicit)
 
 	local influences = { }
-	for _, info in ipairs(itemLib.influenceInfo.all) do
+	for _, info in ipairs(itemLib.influenceInfo and itemLib.influenceInfo.all or { }) do
 		if item[info.key] then
 			table.insert(influences, info.display .. " Item")
 		end
@@ -1389,7 +1421,15 @@ local function treeLayout(tree)
 	end
 	for id, node in pairs(tree.nodes) do
 		if type(id) == "number" and id < 65536 and node.group and not node.isProxy and not node.group.isProxy then
-			for _, otherId in pairs(node.out or { }) do
+			-- PoE2's tree lists links as connections = { { id = n, orbit = r }, ... }
+			local outIds = node.out
+			if not outIds and node.connections then
+				outIds = { }
+				for _, connection in pairs(node.connections) do
+					table.insert(outIds, connection.id)
+				end
+			end
+			for _, otherId in pairs(outIds or { }) do
 				otherId = tonumber(otherId)
 				local other = otherId and tree.nodes[otherId]
 				if other and other.group and not other.isProxy and not other.group.isProxy
@@ -1867,7 +1907,7 @@ end
 
 local function copySpec(src, title)
 	local treeTab = build.treeTab
-	local newSpec = new("PassiveSpec"):PassiveSpec(build, src.treeVersion)
+	local newSpec = construct("PassiveSpec", build, src.treeVersion)
 	newSpec.title = title or src.title
 	newSpec.jewels = copyTable(src.jewels)
 	newSpec:RestoreUndoState(src:CreateUndoState())
@@ -2110,7 +2150,7 @@ local timelessSpec
 
 local function scratchSpec()
 	if not timelessSpec or timelessSpec.treeVersion ~= latestTreeVersion then
-		timelessSpec = new("PassiveSpec"):PassiveSpec(build, latestTreeVersion)
+		timelessSpec = construct("PassiveSpec", build, latestTreeVersion)
 	end
 	return timelessSpec
 end
@@ -2449,7 +2489,7 @@ function handlers.timeless(req)
 		string.format(j.line, seed, conqueror),
 		"Passives in radius are Conquered by the " .. j.by, "Historic",
 	}, "\n")
-	local item = new("Item"):Item(text)
+	local item = construct("Item", text)
 	item:BuildModList()
 	if not (item.jewelData and item.jewelData.conqueredBy and item.jewelRadiusIndex) then
 		error("PoB couldn't read the jewel")
