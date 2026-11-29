@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# cspell:ignore tempfile mkdtemp
 """Deathloom fork: smoke test of src/ImpactServer.lua inside the official
 Path of Building for PoE2 (PathOfBuildingCommunity/PathOfBuilding-PoE2).
 
@@ -9,7 +10,8 @@ commands Orbhoarder sends in PoE2 against tools/smoke/poe2.xml.
   Windows (CI):  python tools/smoke/smoke_poe2.py <PoB-PoE2 folder>
   Linux:         python3 tools/smoke/smoke_poe2.py <PoB-PoE2 folder> --luajit
                  (needs luajit + the luautf8 rock)
-The script copies ImpactServer.lua (and on Windows PoBHeadless.exe) into that folder.
+The script copies ImpactServer.lua (and on Windows PoBHeadless.exe) into that folder,
+then SyncServer.lua + Modules/BuildSync*.lua for the PoE2 build sharing check (offline).
 """
 import json, os, shutil, subprocess, sys
 
@@ -104,3 +106,52 @@ if failed:
     print('\n'.join(l for l in proc.stderr.splitlines() if not l.startswith('missing node'))[-3000:])
     sys.exit(1)
 print(f'All {len(reqs)} commands answered.')
+
+# Orbhoarder PoE2 wave 5: build sharing in PoE2. Orbhoarder also copies SyncServer.lua and
+# the BuildSync modules into PoB-PoE2 and runs them with --user <PoB-PoE2 user folder>
+# and its own BuildSync.json (root "poe2"). Offline check: it starts on PoB-PoE2's
+# runtime, reads that file, and configure writes it back (no GitHub requests).
+import tempfile
+for rel in ['SyncServer.lua', 'Modules/BuildSync.lua', 'Modules/BuildSyncCore.lua', 'Modules/BuildSyncAuth.lua', 'Modules/BuildSyncWorker.lua']:
+    shutil.copyfile(os.path.join(ROOT, 'src', *rel.split('/')), os.path.join(SRC, *rel.split('/')))
+user = tempfile.mkdtemp(prefix='pob2-user-')
+builds = os.path.join(user, 'Builds') + '/'
+os.makedirs(os.path.join(user, 'Builds'))  # PoB-PoE2 makes it; SyncServer only adds the player folder
+with open(os.path.join(user, 'BuildSync.json'), 'w', encoding='utf-8') as f:
+    json.dump({'settings': {'root': 'poe2', 'player': '', 'repoPrefix': 'builds-'}, 'prefs': {'autoSync': False}, 'state': {}, 'buildPath': builds}, f)
+sync_cmd = (['luajit'] if LUAJIT else [cmd[0]]) + ['SyncServer.lua', '--documents', user, '--user', user + os.sep]
+sync_reqs = [('status', {}), ('configure', {'player': 'Smoke', 'autoSync': False}), ('status', {}), ('quit', {})]
+stdin = ''.join(json.dumps({'id': i + 1, 'cmd': r[0], **r[1]}) + '\n' for i, r in enumerate(sync_reqs))
+sync_proc = subprocess.run(sync_cmd, cwd=SRC, input=stdin, capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, timeout=300)
+sync_replies, sync_ready = {}, None
+for line in sync_proc.stdout.splitlines():
+    if line.startswith('@pob '):
+        r = json.loads(line[5:])
+        if r.get('id'):
+            sync_replies[r['id']] = r
+        elif r.get('ready'):
+            sync_ready = r
+SYNC_CHECKS = [
+    ('ready', lambda: sync_ready and sync_ready.get('fork') == 'deathloom'),
+    ('status', lambda: sync_replies.get(1, {}).get('ok') and sync_replies[1]['settings'].get('root') == 'poe2' and sync_replies[1].get('buildPath') == builds
+        and isinstance(sync_replies[1].get('credAvailable'), bool)),
+    ('configure', lambda: sync_replies.get(2, {}).get('ok')),
+    ('status after configure', lambda: sync_replies.get(3, {}).get('ok') and sync_replies[3]['settings'].get('player') == 'Smoke' and sync_replies[3]['settings'].get('root') == 'poe2'),
+    ('BuildSync.json written', lambda: json.load(open(os.path.join(user, 'BuildSync.json'), encoding='utf-8'))['settings'].get('player') == 'Smoke'),
+    ('player folder made', lambda: os.path.isdir(os.path.join(user, 'Builds', 'Smoke'))),
+]
+sync_failed = 0
+for name, check in SYNC_CHECKS:
+    try:
+        good = bool(check())
+    except Exception as e:
+        good = False
+        name += f' ({e})'
+    print(('ok   sync ' if good else 'FAIL sync ') + name)
+    sync_failed += 0 if good else 1
+if sync_failed:
+    print(json.dumps(sync_replies)[:1500])
+    print('--- stderr (tail) ---')
+    print(sync_proc.stderr[-3000:])
+    sys.exit(1)
+print('Build sync (PoE2) answered.')
