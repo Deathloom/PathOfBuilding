@@ -116,6 +116,7 @@ for rel in ['SyncServer.lua', 'Modules/BuildSync.lua', 'Modules/BuildSyncCore.lu
     shutil.copyfile(os.path.join(ROOT, 'src', *rel.split('/')), os.path.join(SRC, *rel.split('/')))
 user = tempfile.mkdtemp(prefix='pob2-user-')
 builds = os.path.join(user, 'Builds') + '/'
+os.makedirs(os.path.join(user, 'Builds'))  # PoB-PoE2 makes it; SyncServer only adds the player folder
 with open(os.path.join(user, 'BuildSync.json'), 'w', encoding='utf-8') as f:
     json.dump({'settings': {'root': 'poe2', 'player': '', 'repoPrefix': 'builds-'}, 'prefs': {'autoSync': False}, 'state': {}, 'buildPath': builds}, f)
 sync_cmd = (['luajit'] if LUAJIT else [cmd[0]]) + ['SyncServer.lua', '--documents', user, '--user', user + os.sep]
