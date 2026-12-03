@@ -1,4 +1,5 @@
 -- Path of Building
+-- cspell:ignore Deathloom Orbhoarder orbhoarder
 --
 -- Class: Item DB
 -- Item DB control.
@@ -9,6 +10,62 @@ local t_insert = table.insert
 local m_max = math.max
 local m_floor = math.floor
 
+
+-- Deathloom fork (Orbhoarder B4): poe.ninja unique prices. Orbhoarder writes them to
+-- runtime/orbhoarder-unique-prices.txt (its selected league, this game only); read at
+-- most once a minute. No file (no Orbhoarder): the list looks as before.
+local orbPrices = { loadedAt = nil, byName = { }, info = nil }
+local function loadOrbPrices()
+	local now = GetTime()
+	if orbPrices.loadedAt and now - orbPrices.loadedAt < 60000 then
+		return orbPrices
+	end
+	orbPrices.loadedAt = now
+	orbPrices.byName = { }
+	orbPrices.info = nil
+	if not GetRuntimePath then
+		return orbPrices
+	end
+	local file = io.open(GetRuntimePath().."/orbhoarder-unique-prices.txt", "r")
+	if not file then
+		return orbPrices
+	end
+	for line in file:lines() do
+		line = line:gsub("\r$", "")
+		if not orbPrices.info then
+			local game, league, unit, div, at = line:match("^#orbhoarder%-unique%-prices v1\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)")
+			if not game then
+				break
+			end
+			orbPrices.info = { league = league, unit = unit, div = tonumber(div) or 0, at = tonumber(at) or 0 }
+		else
+			local name, lo, hi = line:match("^([^\t]+)\t([%d%.]+)\t([%d%.]+)$")
+			if name then
+				orbPrices.byName[name] = { min = tonumber(lo), max = tonumber(hi) }
+			end
+		end
+	end
+	file:close()
+	return orbPrices
+end
+
+local function orbPriceOf(item)
+	local prices = loadOrbPrices()
+	if not prices.info or not item.name then
+		return nil
+	end
+	return prices.byName[item.title or item.name] or prices.byName[item.name:match("^(.-),") or ""]
+end
+
+local function orbFormat(value)
+	local info = orbPrices.info
+	if info.div > 0 and value >= info.div * 0.9 then
+		local d = value / info.div
+		return (d >= 10 and string.format("%d", m_floor(d + 0.5)) or string.format("%.1f", d)).." div"
+	end
+	local text = value >= 10 and string.format("%d", m_floor(value + 0.5)) or string.format("%.1f", value):gsub("%.0$", "")
+	return info.unit == "c" and text.."c" or text.." "..info.unit
+end
 
 ---@class ItemDBControl: ListControl
 local ItemDBClass = newClass("ItemDBControl", "ListControl")
@@ -33,6 +90,8 @@ function ItemDBClass:ItemDBControl(anchor, rect, itemsTab, db, dbType)
 	self.sortControl = { 
 		NAME = { key = "name", dir = "ASCEND", func = function(a,b) return a:gsub("^The ","") < b:gsub("^The ","") end },
 		STAT = { key = "measuredPower", dir = "DESCEND" },
+		-- Deathloom fork (Orbhoarder B4)
+		PRICE = { key = "orbhoarderPrice", dir = "DESCEND" },
 	}
 	self.sortDropList = { }
 	self.sortOrder = { }
@@ -235,6 +294,10 @@ function ItemDBClass:BuildSortOrder()
 			})
 		end
 	end
+	if self.dbType == "UNIQUE" then
+		-- Deathloom fork (Orbhoarder B4): cheapest version's poe.ninja price
+		t_insert(self.sortDropList, { label = "Sort by poe.ninja price", sortMode = "ORBHOARDER_PRICE", orbPrice = true })
+	end
 	wipeTable(self.sortOrder)
 	if self.controls.sort then
 		self.controls.sort:CheckDroppedWidth(true)
@@ -244,6 +307,9 @@ function ItemDBClass:BuildSortOrder()
 	end
 	if self.sortDetail and self.sortDetail.stat then
 		t_insert(self.sortOrder, self.sortControl.STAT)
+	end
+	if self.sortDetail and self.sortDetail.orbPrice then
+		t_insert(self.sortOrder, self.sortControl.PRICE)
 	end
 	t_insert(self.sortOrder, self.sortControl.NAME)
 end
@@ -275,6 +341,14 @@ function ItemDBClass:ListBuilder()
 				coroutine.yield()
 				start = now
 			end
+		end
+	end
+
+	if self.sortDetail and self.sortDetail.orbPrice then
+		orbPrices.loadedAt = nil
+		for _, item in ipairs(list) do
+			local price = orbPriceOf(item)
+			item.orbhoarderPrice = price and price.min or -1
 		end
 	end
 
@@ -333,6 +407,11 @@ end
 
 function ItemDBClass:GetRowValue(column, index, item)
 	if item and column == 1 then
+		-- Deathloom fork (Orbhoarder B4): poe.ninja price after the name
+		local price = self.dbType == "UNIQUE" and orbPriceOf(item)
+		if price then
+			return colorCodes[item.rarity] .. item.name .. "  ^xC8A040" .. orbFormat(price.min)
+		end
 		return colorCodes[item.rarity] .. item.name
 	end
 end
@@ -348,6 +427,16 @@ function ItemDBClass:AddValueTooltip(tooltip, index, item)
 	end
 	if tooltip:CheckForUpdate(item, IsKeyDown("SHIFT"), launch.devModeAlt, self.itemsTab.build.outputRevision) then
 		self.itemsTab:AddItemTooltip(tooltip, item, nil, true)
+		-- Deathloom fork (Orbhoarder B4)
+		local price = self.dbType == "UNIQUE" and orbPriceOf(item)
+		if price then
+			local info = orbPrices.info
+			local range = price.max > price.min and (orbFormat(price.min).." to "..orbFormat(price.max)) or orbFormat(price.min)
+			local mins = m_floor((os.time() - info.at) / 60)
+			local age = mins < 90 and (m_max(mins, 0).." min ago") or (m_floor(mins / 60 + 0.5).." h ago")
+			tooltip:AddSeparator(10)
+			tooltip:AddLine(16, "^xC8A040poe.ninja: "..range.." ^7("..info.league..", from Orbhoarder "..age..")")
+		end
 	end
 end
 
