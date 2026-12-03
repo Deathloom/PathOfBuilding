@@ -1586,6 +1586,7 @@ You should create a backup copy of the build before proceeding.
 	main:OpenPopup(580, 200, "Game Version", controls, "convert", nil, "cancel")
 end
 
+-- cspell:ignore Deathloom Orbhoarder orbhoarder
 -- Deathloom fork: after the save question, open the file Orbhoarder asked for
 function buildMode:OrbhoarderContinue()
 	local p = self.orbhoarderPending

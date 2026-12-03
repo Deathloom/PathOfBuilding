@@ -1,5 +1,7 @@
 # Fork changelog
 
+<!-- cspell:ignore Deathloom Orbhoarder orbhoarder -->
+
 Changes in this fork compared with [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding). Upstream's own changes are in `CHANGELOG.md` / `changelog.txt`. Those files are left as upstream has them.
 
 **How to maintain:** every PR adds a line under **Unreleased**. Once the fork has its own releases (the `master` release branch), rename **Unreleased** to the release version and date, and start a new empty section.
@@ -15,6 +17,7 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 - **Timeless jewel seed search** (headless `timeless` with `find`): `find: "options"` lists every outcome each notable in a socket's radius can get with that jewel (legion passive name or added stat line) and how many seeds give it; `find: "search"` with `wants` (an outcome, on one notable or anywhere in radius with a minimum count) returns the best 100 seeds and what they hit. Reads the jewel LUTs directly for every seed (conqueror only changes the keystone), so the tree isn't rebuilt. Smoke test covers both.
 
 ### Changed
+- **PoE2 smoke test moved out:** the `smoke-poe2` job (with `tools/smoke/smoke_poe2.py` and `poe2.xml`) is gone; it runs in [Deathloom/PathOfBuilding-PoE2](https://github.com/Deathloom/PathOfBuilding-PoE2) now, which Orbhoarder pins. Fork-edited files also carry `cspell:ignore` lines for the fork names so Spell Checker passes.
 - **Upstream dev merged for league 3.30 (Covens):** 3.30 and 3.30 Ruthless passive trees, 3.30 uniques, Wickerman equipment, Wickerman Viscera mods, Polaric Devastation, 3.30 flask mods (Pathfinder, Regenerative Runes), regenerated trade data and 3.30 item paste fixes. Upstream has no 3.30 release yet, so this takes their dev branch up to 17f49335.
 
 ### Fixed

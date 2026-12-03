@@ -1,4 +1,5 @@
 -- Path of Building (Deathloom fork)
+-- cspell:ignore Deathloom Orbhoarder orbhoarder Jugg Syncable
 --
 -- Module: Build Sync Core
 -- Pure decision logic for the Push/Pull builds buttons (no I/O, no UI).
