@@ -71,6 +71,7 @@ function launch:OnInit()
 		-- Enable dev mode to disable updates and set user path to be the script path
 		self.devMode = true
 	end
+	-- cspell:ignore Deathloom Orbhoarder orbhoarder
 	-- Deathloom fork: managed by Loot Goblin (bundled.cfg next to Launch.lua).
 	-- Settings and builds live in Documents\Loot Goblin. Loot Goblin downloads PoB
 	-- with an installed-style manifest (src\manifest.xml with branch + platform):

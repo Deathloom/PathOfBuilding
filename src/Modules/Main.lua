@@ -68,6 +68,7 @@ function main:Init()
 	self.gameAccounts = { }
 
 	local ignoreBuild
+	-- cspell:ignore Deathloom Orbhoarder orbhoarder
 	-- Deathloom fork (Orbhoarder "Update in PoB"): --orbhoarder-import "<build>.xml" opens that
 	-- build on the Import tab (picked up in OnFrame, once the build folder is known)
 	if arg[1] == "--orbhoarder-import" then
