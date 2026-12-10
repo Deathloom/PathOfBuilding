@@ -9,6 +9,7 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 ## [Unreleased]
 
 ### Fixed
+- **Ctrl+click on a link in a text field only opens web links:** it handed the whole text to the system's "open", so a shared build's notes could start a `file://` path or another protocol handler. Now only the `http(s)` link under the click (else the first one in the text) is opened. (#54)
 - **Sign-in with the Path of Exile account uses secure random numbers:** the PKCE code verifier and state were made with `math.random` seeded by the clock, so they could be guessed. They now come from the system's secure random source (`BCryptGenRandom` on Windows, `/dev/urandom` elsewhere) and the sign-in fails rather than fall back to the weak generator. (#53)
 
 ### Added
