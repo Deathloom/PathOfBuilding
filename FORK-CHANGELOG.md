@@ -1,12 +1,15 @@
 # Fork changelog
 
-<!-- cspell:ignore Deathloom Orbhoarder orbhoarder -->
+<!-- cspell:ignore PKCE Deathloom Orbhoarder orbhoarder -->
 
 Changes in this fork compared with [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding). Upstream's own changes are in `CHANGELOG.md` / `changelog.txt`. Those files are left as upstream has them.
 
 **How to maintain:** every PR adds a line under **Unreleased**. Once the fork has its own releases (the `master` release branch), rename **Unreleased** to the release version and date, and start a new empty section.
 
 ## [Unreleased]
+
+### Fixed
+- **Sign-in with the Path of Exile account uses secure random numbers:** the PKCE code verifier and state were made with `math.random` seeded by the clock, so they could be guessed. They now come from the system's secure random source (`BCryptGenRandom` on Windows, `/dev/urandom` elsewhere) and the sign-in fails rather than fall back to the weak generator. (#53)
 
 ### Added
 - **CLAUDE.md** with the Orbhoarder rules for Claude sessions (git, GGG, art and data-source rules, plugin use, checks, pin flow). Docs only.

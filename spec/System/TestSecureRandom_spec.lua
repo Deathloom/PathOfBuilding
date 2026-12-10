@@ -1,0 +1,17 @@
+describe("SecureRandom", function()
+	local sr = require("Modules.SecureRandom")
+
+	it("returns the requested number of bytes", function()
+		assert.are.equals(32, #sr.bytes(32))
+		assert.are.equals(16, #sr.hex(8))
+	end)
+
+	it("gives different values and ignores math.randomseed", function()
+		math.randomseed(1234)
+		local a = sr.hex(16)
+		math.randomseed(1234)
+		local b = sr.hex(16)
+		assert.are_not.equals(a, b)
+		assert.is_truthy(a:match("^%x+$"))
+	end)
+end)
