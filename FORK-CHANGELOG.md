@@ -8,6 +8,9 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 
 ## [Unreleased]
 
+### Fixed
+- **Sign-in with the Path of Exile account uses secure random numbers:** the PKCE code verifier and state were made with `math.random` seeded by the clock, so they could be guessed. They now come from the system's secure random source (`BCryptGenRandom` on Windows, `/dev/urandom` elsewhere) and the sign-in fails rather than fall back to the weak generator. (#PR)
+
 ### Added
 - **CLAUDE.md** with the Orbhoarder rules for Claude sessions (git, GGG, art and data-source rules, plugin use, checks, pin flow). Docs only.
 - **poe.ninja prices in the unique list** (Orbhoarder B4): when Orbhoarder has poe.ninja prices it writes `runtime/orbhoarder-unique-prices.txt` (its selected league, chaos); the Items tab unique list then shows the cheapest version's price after each name, a "Sort by poe.ninja price" entry, and a tooltip line with the cheapest to dearest price, league and age. Read at most once a minute; no file means the list looks as before. PoB itself never goes online for this.

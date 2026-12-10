@@ -1,5 +1,7 @@
+-- cspell:ignore PKCE
 local base64 = require("base64")
 local sha = require("sha2")
+local secureRandom = require("Modules.SecureRandom")
 local dkjson = require "dkjson"
 
 local scopesOAuth = {
@@ -91,15 +93,13 @@ end
 
 --- @param callback fun(errCode: string?)
 function PoEAPIClass:FetchAuthToken(callback)
-	math.randomseed(os.time())
-	local secret = math.random(2 ^ 32 - 1)
-	local code_verifier = base64_encode(tostring(secret))
+	-- fork change: PKCE verifier and state from the system's secure random source
+	-- (was math.random seeded with os.time(), which can be guessed)
+	local code_verifier = base64_encode(secureRandom.bytes(32))
 	local code_challenge = base64_encode(sha.hex_to_bin(sha.sha256(code_verifier)))
 
 	-- 16 character hex string
-	local initialState = string.gsub('xxxxxxxxxxxxxxxx', 'x', function()
-		return string.format('%x', math.random(0, 0xf))
-	end)
+	local initialState = secureRandom.hex(8)
 
 	local authUrl = string.format(
 		"https://www.pathofexile.com/oauth/authorize?client_id=pob&response_type=code&scope=%s&state=%s&code_challenge=%s&code_challenge_method=S256"
