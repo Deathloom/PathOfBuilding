@@ -1,6 +1,6 @@
 # Fork changelog
 
-<!-- cspell:ignore Deathloom Orbhoarder orbhoarder -->
+<!-- cspell:ignore PKCE Deathloom Orbhoarder orbhoarder -->
 
 Changes in this fork compared with [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding). Upstream's own changes are in `CHANGELOG.md` / `changelog.txt`. Those files are left as upstream has them.
 
