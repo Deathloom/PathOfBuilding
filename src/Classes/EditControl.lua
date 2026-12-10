@@ -8,6 +8,7 @@ local m_min = math.min
 local m_floor = math.floor
 local protected_replace = "*"
 local utf8 = require('lua-utf8')
+local safeUrl = require("Modules.SafeUrl")
 
 local function lastLine(str)
 	local lastLineIndex = 1
@@ -489,8 +490,19 @@ function EditClass:OnKeyDown(key, doubleClick)
 			end
 			self.lastUndoState.caret = self.caret
 			self:ScrollCaretIntoView()
-		elseif ctrl and string.match(self.buf, '[a-z]*://[^ >,;]*') then
-			OpenURL(self.buf)
+		elseif ctrl and safeUrl.pick(self.buf) then
+			-- fork change: only an http(s) link is opened, never the raw text
+			-- (a shared build's notes could otherwise start file:// or other handlers)
+			local _, height = self:GetSize()
+			local textHeight = self.lineHeight or (height - 4)
+			local x, y = self:GetPos()
+			local startX, startY = x + 2, y + 2
+			if self.prompt then
+				startX = startX + DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2
+			end
+			local cursorX, cursorY = GetCursorPos()
+			local clicked = DrawStringCursorIndex(textHeight, self.font, self.buf, cursorX - startX + self.controls.scrollBarH.offset, cursorY - startY + self.controls.scrollBarV.offset)
+			OpenURL(safeUrl.pick(self.buf, clicked))
 		else
 			self.drag = true
 			local x, y = self:GetPos()
