@@ -1,4 +1,4 @@
--- cspell:ignore msdt PCWDiagnostic
+-- cspell:ignore msdt PCWDiagnostic xhttp
 describe("SafeUrl", function()
 	local safe = require("Modules.SafeUrl")
 

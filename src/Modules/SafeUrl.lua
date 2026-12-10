@@ -1,3 +1,4 @@
+-- cspell:ignore xhttp
 -- Fork change (security baseline 6 Dec 2026): Ctrl+click in a text field used to hand
 -- the whole text to OpenURL (the operating system's "open"), so a shared build's notes
 -- could start a file:// path or any other protocol handler. Only http(s) links go out.
