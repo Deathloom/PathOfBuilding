@@ -11,7 +11,12 @@
 -- Options:
 --   --documents <dir>  Documents folder (needed for the copy bundled in Loot Goblin)
 --   --user <dir>       PoB's user folder (where BuildSync.json lives); default: like PoB
---   --test-base <url>  tests only: send all GitHub requests to this server
+--   --test-base <url>  send all GitHub requests to this server (tests, and Orbhoarder's
+--                      Discord login service, which answers like GitHub)
+--   --session-target <name>  keep this sign-in in its own Windows Credential Manager entry
+--                      (must start with "PathOfBuilding-Fork/"), not the PoB window's GitHub
+--                      one; the pasted-token fallback is not used then. Orbhoarder passes it
+--                      with --test-base, so PoB never sends that sign-in to GitHub.
 --
 -- Protocol (same as ImpactServer.lua): one JSON request per line on stdin, one
 -- JSON reply per line on stdout, each prefixed "@pob ". Progress lines during
@@ -246,6 +251,14 @@ local function setup()
 	if not sync then
 		MakeDir(main.userPath)
 		sync = require("Modules.BuildSync")
+		local target = opts["session-target"]
+		if target then
+			if not target:match("^PathOfBuilding%-Fork/[%w_%-]+$") or target == sync.sessionTarget or target == sync.credentialTarget then
+				error("Bad --session-target")
+			end
+			sync.sessionTarget = target
+			sync.credentialTarget = target.."/Token"
+		end
 		-- BuildSync.lua sets its own (status line) version when it loads
 		BuildSyncProgress = progress
 		-- Run the worker in this process (no sub-scripts here); this process exists only to sync

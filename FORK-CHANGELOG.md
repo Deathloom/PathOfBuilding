@@ -11,6 +11,7 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 ### Fixed
 - **Ctrl+click on a link in a text field only opens web links:** it handed the whole text to the system's "open", so a shared build's notes could start a `file://` path or another protocol handler. Now only the `http(s)` link under the click (else the first one in the text) is opened. (#54)
 - **Sign-in with the Path of Exile account uses secure random numbers:** the PKCE code verifier and state were made with `math.random` seeded by the clock, so they could be guessed. They now come from the system's secure random source (`BCryptGenRandom` on Windows, `/dev/urandom` elsewhere) and the sign-in fails rather than fall back to the weak generator. (#53)
+- **Orbhoarder's Discord sign-in no longer shares PoB's GitHub sign-in:** `SyncServer.lua --session-target PathOfBuilding-Fork/<name>` keeps a sign-in made through `--test-base` (Orbhoarder's Discord login service) in its own Windows Credential Manager entry and skips the pasted token, so opening PoB never sends it to GitHub and signs the friend out. Without the option nothing changes. (#56)
 
 ### Added
 - **CLAUDE.md** with the Orbhoarder rules for Claude sessions (git, GGG, art and data-source rules, plugin use, checks, pin flow). Docs only.
