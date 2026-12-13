@@ -1,12 +1,16 @@
-# Path of Building — Loot Goblin fork
+<!-- cspell:ignore Orbhoarder Deathloom DPAPI -->
+# Path of Building — Orbhoarder fork
 
-This is our group's fork of [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding) for **Path of Exile 1**. It works together with [Loot Goblin](https://github.com/Deathloom/awakened-poe-trade), our overlay. Builds are shared through the private [POE-Builds/poe-builds](https://github.com/POE-Builds/poe-builds) repo.
+This is our group's fork of [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding) for **Path of Exile 1**. It works together with [Orbhoarder](https://github.com/Deathloom/awakened-poe-trade) (formerly Loot Goblin), our overlay, which downloads this fork at a pinned release. The PoE2 twin is [Deathloom/PathOfBuilding-PoE2](https://github.com/Deathloom/PathOfBuilding-PoE2).
 
 **Added in this fork:**
-- **Build sync:** sign in with GitHub under **Sync...**. Your builds then pull when PoB starts and push a few seconds after you save. **Sync now** does both on demand. Conflicts are never overwritten: GitHub's version is saved as `<name> (GitHub copy).xml`. PoB works fine without signing in.
+- **Build sync:** sign in with GitHub under **Sync...** (builds go to the private [POE-Builds/poe-builds](https://github.com/POE-Builds/poe-builds) repo), or let Orbhoarder sign in with Discord. Builds pull when PoB starts and push a few seconds after you save; **Sync now** does both on demand. Conflicts are never overwritten: the other version is saved as `<name> (GitHub copy).xml`. PoB works fine without signing in.
+- **Private sharing through Orbhoarder:** with Orbhoarder's Discord sign-in and Private sharing on, the sync talks only to Orbhoarder's local gateway on `127.0.0.1`, which encrypts every build on your PC before it leaves. That one address may be plain http; it never follows a redirect or goes through a proxy. Every other address is https only.
 - **First-run setup:** a "Share builds with your group?" prompt walks you through signing in and picking your player folder. **Help** in Sync... has the steps for friends.
-- **Headless server for Loot Goblin** (`src/ImpactServer.lua` + `runtime/PoBHeadless.exe`): answers "what does this item do to my build?" and supplies the build's gear, gems, tree and loadouts to the overlay. It uses PoB's own calculations, so the numbers match the PoB window.
+- **Headless server for Orbhoarder** (`src/ImpactServer.lua` + `runtime/PoBHeadless.exe`): answers "what does this item do to my build?" and supplies the build's gear, gems, tree and loadouts to the overlay. It uses PoB's own calculations, so the numbers match the PoB window.
 - Updates come from this fork, not the official PoB.
+
+What is sent where, and how builds are encrypted: Orbhoarder's [PRIVACY.md](https://github.com/Deathloom/awakened-poe-trade/blob/dev/PRIVACY.md) and [SECURITY.md](https://github.com/Deathloom/awakened-poe-trade/blob/dev/SECURITY.md). Please report security problems privately, as SECURITY.md says, not in a public issue.
 
 Fork changes are listed in [FORK-CHANGELOG.md](./FORK-CHANGELOG.md). `CHANGELOG.md` and `changelog.txt` are upstream's and are left untouched, so upstream merges stay clean.
 
