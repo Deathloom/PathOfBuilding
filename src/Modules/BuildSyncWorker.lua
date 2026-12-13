@@ -1,5 +1,5 @@
 -- Path of Building (Deathloom fork)
--- cspell:ignore Deathloom rerr werr organisation
+-- cspell:ignore Deathloom rerr werr organisation Orbhoarder
 --
 -- Module: Build Sync Worker
 -- Runs in a background sub-script (LaunchSubScript). Does only the GitHub HTTP calls and file writes;
@@ -44,12 +44,17 @@ local function request(method, url, accept, body, opts)
 	easy:setopt(curl.OPT_HTTPHEADER, headers)
 	easy:setopt(curl.OPT_USERAGENT, p.userAgent or "Path of Building fork")
 	easy:setopt(curl.OPT_ACCEPT_ENCODING, "")
-	easy:setopt(curl.OPT_FOLLOWLOCATION, 1)
+	-- Orbhoarder's private sharing: its local gateway on this PC (127.0.0.1 only) encrypts every
+	-- build before it leaves. That one address may be plain http; it never follows a redirect
+	-- and never goes through a proxy.
+	local loopback = url:match("^http://127%.0%.0%.1:%d+/") ~= nil
+	easy:setopt(curl.OPT_FOLLOWLOCATION, loopback and 0 or 1)
 	easy:setopt(curl.OPT_MAXREDIRS, 3)
 	-- https only, also after redirects (the token must never go out over plain http)
 	if curl.PROTO_HTTPS then
-		pcall(easy.setopt, easy, curl.OPT_PROTOCOLS, curl.PROTO_HTTPS)
-		pcall(easy.setopt, easy, curl.OPT_REDIR_PROTOCOLS, curl.PROTO_HTTPS)
+		local proto = loopback and curl.PROTO_HTTP or curl.PROTO_HTTPS
+		pcall(easy.setopt, easy, curl.OPT_PROTOCOLS, proto)
+		pcall(easy.setopt, easy, curl.OPT_REDIR_PROTOCOLS, proto)
 	end
 	easy:setopt(curl.OPT_CONNECTTIMEOUT, 15)
 	easy:setopt(curl.OPT_TIMEOUT, 120)
@@ -62,8 +67,10 @@ local function request(method, url, accept, body, opts)
 	if connectionProtocol then
 		easy:setopt(curl.OPT_IPRESOLVE, connectionProtocol)
 	end
-	if proxyURL then
+	if proxyURL and not loopback then
 		easy:setopt(curl.OPT_PROXY, proxyURL)
+	elseif loopback then
+		pcall(easy.setopt, easy, curl.OPT_NOPROXY, "127.0.0.1")
 	end
 	-- PoB's "skip SSL check" option (noSSL) is deliberately ignored: every sync request carries
 	-- the GitHub sign-in or a device code, and github.com always has a valid certificate.
