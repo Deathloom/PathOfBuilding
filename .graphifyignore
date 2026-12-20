@@ -1,0 +1,8 @@
+# cspell:ignore Graphify graphify
+# Folders Graphify skips when it indexes this repo. Its free plan holds
+# graphs up to 25,000 nodes, and these folders are generated game data and
+# bundled runtime libraries, not the build code.
+# Delete this file to index everything again.
+src/Data/
+src/TreeData/
+runtime/
