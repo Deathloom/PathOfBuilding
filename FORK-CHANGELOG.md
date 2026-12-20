@@ -1,6 +1,6 @@
 # Fork changelog
 
-<!-- cspell:ignore PKCE Deathloom Orbhoarder orbhoarder -->
+<!-- cspell:ignore PKCE Deathloom Orbhoarder orbhoarder Graphify graphifyignore -->
 
 Changes in this fork compared with [Path of Building Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding). Upstream's own changes are in `CHANGELOG.md` / `changelog.txt`. Those files are left as upstream has them.
 
@@ -18,6 +18,7 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 - **Orbhoarder's Discord sign-in no longer shares PoB's GitHub sign-in:** `SyncServer.lua --session-target PathOfBuilding-Fork/<name>` keeps a sign-in made through `--test-base` (Orbhoarder's Discord login service) in its own Windows Credential Manager entry and skips the pasted token, so opening PoB never sends it to GitHub and signs the friend out. Without the option nothing changes. (#56)
 
 ### Added
+- **`.graphifyignore`** so the Graphify code index skips the generated game data (`src/Data`, `src/TreeData`) and bundled `runtime/` libraries, keeping the graph under the free plan's 25,000-node limit. Not used by PoB itself; delete it to index everything. Tooling only.
 - **CLAUDE.md** with the Orbhoarder rules for Claude sessions (git, GGG, art and data-source rules, plugin use, checks, pin flow). Docs only.
 - **poe.ninja prices in the unique list** (Orbhoarder B4): when Orbhoarder has poe.ninja prices it writes `runtime/orbhoarder-unique-prices.txt` (its selected league, chaos); the Items tab unique list then shows the cheapest version's price after each name, a "Sort by poe.ninja price" entry, and a tooltip line with the cheapest to dearest price, league and age. Read at most once a minute; no file means the list looks as before. PoB itself never goes online for this.
 - **`ImpactServer.lua` also runs inside the official Path of Building for PoE2** (Orbhoarder PoE2 wave P4): Orbhoarder copies this file and `runtime/PoBHeadless.exe` into its PoB-PoE2 download, so PoE2 gets build impact in price check, the build's gear, gems, tree map and levelling plan. Compatibility only: objects are built the PoE2 way when PoB-PoE2's `new()` takes arguments, item compares come from PoB-PoE2's item tooltip (anoints copied, runes not), `PathOfBuilding2` build files are accepted, tree links read from `connections`. PoE1 code paths are unchanged. New smoke job `smoke-poe2` runs the commands inside PoB-PoE2 v0.23.1 against `tools/smoke/poe2.xml`.
