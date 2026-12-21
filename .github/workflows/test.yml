@@ -24,9 +24,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Regenerate ModCache
         env:
-          LUA_PATH: ../runtime/lua/?.lua;../runtime/lua/?/init.lua
+          LUA_PATH: ../runtime/lua/?.lua;../runtime/lua/?/init.lua;./?.lua
           REGENERATE_MOD_CACHE: 1
-        run: cd src; luajit HeadlessWrapper.lua
+        # HeadlessWrapper exits 0 even when Launch.lua fails to load, so fail on its error text.
+        run: |
+          cd src
+          luajit HeadlessWrapper.lua </dev/null 2>&1 | tee ../regen.log
+          if grep -qE "Error loading main script|module '.*' not found" ../regen.log; then echo "::error::ModCache regeneration failed to load"; exit 1; fi
       - run: git config --global --add safe.directory $(pwd)
       - name: Check if the generated ModCache is different
         run: git diff --exit-code src/Data/ModCache.lua
