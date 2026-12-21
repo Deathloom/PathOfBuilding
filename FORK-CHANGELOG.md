@@ -9,6 +9,7 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 ## [Unreleased]
 
 ### Changed
+- Regenerated src/Data/ModCache.lua (the parsed-mod cache) for the current game data and parser. No mod parses worse; a few now parse.
 - CI: the ModCache check now really runs. It loads the app with the module path it needs and fails if loading fails; before, it loaded nothing and always passed.
 - README: the fork header now says Orbhoarder (not Loot Goblin), explains build sync with Discord and private sharing through Orbhoarder's local gateway, and links Orbhoarder's PRIVACY.md and SECURITY.md (docs only).
 - **Build sync can talk to Orbhoarder's private sharing:** the sync may use plain http to `127.0.0.1` only, where Orbhoarder runs a local gateway that encrypts every build on the PC before it goes to the login service, so nobody else (not even whoever runs the service) can read it. Every other address stays https-only; the local one never follows redirects or goes through a proxy.
