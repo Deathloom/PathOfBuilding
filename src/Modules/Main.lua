@@ -56,6 +56,27 @@ local tempTable2 = { }
 ---@field allowTreeDownload? boolean
 main = new("ControlHost"):ControlHost()
 
+-- Deathloom fork: the bundled copy keeps its data in Documents\Orbhoarder\PathOfBuilding. Before
+-- 22 Dec 2026 that was Documents\Loot Goblin\PathOfBuilding: still used while only that folder holds
+-- PoB's settings (Orbhoarder moves it on its first start). Same rule in SyncServer.lua and in
+-- Orbhoarder (main/src/pob/defaults.ts).
+local function bundledDataFolder(documents)
+	local function has(dir)
+		for _, name in ipairs({ "Settings.xml", "BuildSync.json" }) do
+			local f = io.open(documents..dir..name, "r")
+			if f then
+				f:close()
+				return true
+			end
+		end
+		return false
+	end
+	if not has("/Orbhoarder/PathOfBuilding/") and has("/Loot Goblin/PathOfBuilding/") then
+		return "/Loot Goblin/PathOfBuilding/"
+	end
+	return "/Orbhoarder/PathOfBuilding/"
+end
+
 function main:Init()
 	self:DetectUnicodeSupport()
 	self.modes = { }
@@ -105,8 +126,8 @@ function main:Init()
 		if not self.userPath then
 			self:OpenPathPopup(invalidPath, errMsg, ignoreBuild)
 		else
-			-- Deathloom fork: bundled copy keeps its data in Documents\Loot Goblin
-			self.userPath = self.userPath..(launch.bundledMode and "/Loot Goblin/PathOfBuilding/" or "/Path of Building/")
+			-- Deathloom fork: bundled copy keeps its data in Documents\Orbhoarder (see bundledDataFolder)
+			self.userPath = self.userPath..(launch.bundledMode and bundledDataFolder(self.userPath) or "/Path of Building/")
 		end
 	end
 
@@ -965,7 +986,8 @@ end
 function main:ChangeUserPath(newUserPath, ignoreBuild)
 	self.userPath = newUserPath
 	MakeDir(self.userPath)
-	-- Deathloom fork: bundled copy saves builds in Documents\Loot Goblin\Builds (Loot Goblin's default too)
+	-- Deathloom fork: bundled copy saves builds in Documents\Orbhoarder\Builds (Orbhoarder's default too;
+	-- Documents\Loot Goblin\Builds while the old folder is still in use)
 	local bundledBuilds = launch.bundledMode and self.userPath:match("^(.*[\\/])PathOfBuilding[\\/]$")
 	self.defaultBuildPath = bundledBuilds and bundledBuilds.."Builds/" or self.userPath.."Builds/"
 	self.buildPath = self.defaultBuildPath

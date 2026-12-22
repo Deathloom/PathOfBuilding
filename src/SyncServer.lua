@@ -1,5 +1,5 @@
--- Path of Building (Deathloom fork): headless build sync for Loot Goblin.
--- cspell:ignore Deathloom FINDDATAW mindepth maxdepth printf loadstring wfopen
+-- Path of Building (Deathloom fork): headless build sync for Orbhoarder.
+-- cspell:ignore Deathloom Orbhoarder FINDDATAW mindepth maxdepth printf loadstring wfopen
 --
 -- Lets the overlay sign in to GitHub and Pull / Push builds without opening the
 -- PoB window. It reuses PoB's own sync code (Modules/BuildSync*.lua), the same
@@ -9,7 +9,7 @@
 -- Run from the src folder:
 --   ..\runtime\PoBHeadless.exe SyncServer.lua --documents "C:\Users\me\Documents"
 -- Options:
---   --documents <dir>  Documents folder (needed for the copy bundled in Loot Goblin)
+--   --documents <dir>  Documents folder (needed for the copy bundled in Orbhoarder)
 --   --user <dir>       PoB's user folder (where BuildSync.json lives); default: like PoB
 --   --test-base <url>  send all GitHub requests to this server (tests, and Orbhoarder's
 --                      Discord login service, which answers like GitHub)
@@ -206,8 +206,8 @@ local function xmlUnescape(s)
 	return (s:gsub("&quot;", "\""):gsub("&apos;", "'"):gsub("&lt;", "<"):gsub("&gt;", ">"):gsub("&amp;", "&"))
 end
 
--- Same folders as PoB (Modules/Main.lua): bundled copy keeps its data in Documents\Loot Goblin,
--- a git clone (dev mode) in its src folder.
+-- Same folders as PoB (Modules/Main.lua): bundled copy keeps its data in Documents\Orbhoarder
+-- (Documents\Loot Goblin while only that one holds PoB's settings), a git clone (dev mode) in its src folder.
 local bundled = readAll("bundled.cfg") ~= nil
 local documents = opts.documents
 local pathError
@@ -215,7 +215,12 @@ if opts.user then
 	main.userPath = withSlash(opts.user)
 elseif bundled then
 	if documents then
-		main.userPath = withSlash(documents).."Loot Goblin/PathOfBuilding/"
+		local docs = withSlash(documents)
+		local function has(dir)
+			return readAll(docs..dir.."Settings.xml") ~= nil or readAll(docs..dir.."BuildSync.json") ~= nil
+		end
+		local folder = (not has("Orbhoarder/PathOfBuilding/") and has("Loot Goblin/PathOfBuilding/")) and "Loot Goblin" or "Orbhoarder"
+		main.userPath = docs..folder.."/PathOfBuilding/"
 	else
 		pathError = "SyncServer needs --documents for the bundled Path of Building"
 	end
@@ -280,7 +285,7 @@ local function setup()
 			payload.owner, payload.branch = s.owner, s.branch
 			payload.repo = payload.repo or s.repo
 			payload.buildPath = main.buildPath
-			payload.userAgent = "Loot Goblin (Path of Building fork/"..tostring(launch.versionNumber)..")"
+			payload.userAgent = "Orbhoarder (Path of Building fork/"..tostring(launch.versionNumber)..")"
 			local ok, res, err = pcall(chunk, mode, dkjson.encode(payload), nil, nil, false)
 			if not ok then
 				callback(nil, "Sync worker error: "..tostring(res))
