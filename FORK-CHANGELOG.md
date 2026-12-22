@@ -9,6 +9,7 @@ Changes in this fork compared with [Path of Building Community](https://github.c
 ## [Unreleased]
 
 ### Changed
+- **The bundled copy's folder is Documents\Orbhoarder** (was Documents\Loot Goblin): settings, BuildSync.json and the default build save path (`Documents\Orbhoarder\Builds`) follow the app's name. While only the old folder holds PoB's settings it keeps being used, so nothing breaks before Orbhoarder moves it. `SyncServer.lua` uses the same rule; its GitHub user agent says Orbhoarder.
 - Regenerated src/Data/ModCache.lua (the parsed-mod cache) for the current game data and parser. No mod parses worse; a few now parse.
 - CI: the ModCache check now really runs. It loads the app with the module path it needs and fails if loading fails; before, it loaded nothing and always passed.
 - README: the fork header now says Orbhoarder (not Loot Goblin), explains build sync with Discord and private sharing through Orbhoarder's local gateway, and links Orbhoarder's PRIVACY.md and SECURITY.md (docs only).
